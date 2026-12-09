@@ -2,9 +2,9 @@ package ai.codriverlabs.ecp.cli.cluster;
 
 import ai.codriverlabs.ecp.cli.util.EcpApiClient;
 import ai.codriverlabs.ecp.cli.util.KubeApiClient;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import jakarta.inject.Inject;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;

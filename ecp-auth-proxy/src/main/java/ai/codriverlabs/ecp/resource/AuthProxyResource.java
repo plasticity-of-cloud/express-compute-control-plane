@@ -4,7 +4,7 @@ import ai.codriverlabs.ecp.service.CredentialServiceClient;
 import ai.codriverlabs.ecp.service.TokenValidationService;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
