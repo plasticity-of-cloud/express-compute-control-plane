@@ -38,7 +38,7 @@
     <repository>
       <id>github</id>
       <name>GitHub Packages</name>
-      <url>https://maven.pkg.github.com/codriverlabs/express-compute-control-plane</url>
+      <url>https://maven.pkg.github.com/plasticity-of-cloud/express-compute-control-plane</url>
     </repository>
   </distributionManagement>
 </project>
