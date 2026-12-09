@@ -4,7 +4,7 @@ import ai.codriverlabs.ecp.tenant.TenantNaming;
 import ai.codriverlabs.ecp.tenant.model.TenantProgress;
 import ai.codriverlabs.ecp.tenant.service.DryRunProvisioningService;
 import ai.codriverlabs.ecp.tenant.service.TenantProvisioningService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.smallrye.common.annotation.Blocking;
 import io.smallrye.mutiny.Multi;
 import jakarta.inject.Inject;

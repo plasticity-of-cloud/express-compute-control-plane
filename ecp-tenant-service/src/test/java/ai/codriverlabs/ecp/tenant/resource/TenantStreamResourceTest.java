@@ -5,7 +5,7 @@ import ai.codriverlabs.ecp.tenant.model.TenantProgress;
 import ai.codriverlabs.ecp.tenant.resource.TenantStreamResource.ProgressMessage;
 import ai.codriverlabs.ecp.tenant.service.DryRunProvisioningService;
 import ai.codriverlabs.ecp.tenant.service.TenantProvisioningService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

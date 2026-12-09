@@ -2,8 +2,8 @@ package ai.codriverlabs.ecp.cli.cluster;
 
 import ai.codriverlabs.ecp.cli.config.EcpConfig;
 import ai.codriverlabs.ecp.cli.util.AwsSigV4Signer;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.net.URI;
 import java.net.http.HttpClient;

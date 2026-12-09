@@ -2,7 +2,7 @@ package ai.codriverlabs.ecp.cli.cluster;
 
 import ai.codriverlabs.ecp.cli.config.EcpConfig;
 import ai.codriverlabs.ecp.cli.util.EcpApiClient;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.inject.Inject;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
