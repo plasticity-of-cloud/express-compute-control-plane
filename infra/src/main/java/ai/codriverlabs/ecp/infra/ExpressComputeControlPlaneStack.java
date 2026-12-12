@@ -161,9 +161,24 @@ public class ExpressComputeControlPlaneStack extends Stack {
         // distributions (eks-d and k3s) — not injected as env vars at synth time.
         // -----------------------------------------------------------------------
         String vpcId = null;
+        String tenantPublicSubnetPoolCidr = null;
+        String tenantPrivateSubnetPoolCidr = null;
+        String tenantSubnetPrefix = null;
+        String clientVpcPeeringEnabled = null;
+        String clientVpcCidr = null;
         if (deployTenantService) {
             vpcId = StringParameter.valueForStringParameter(
                 this, "/express-compute/infra/network/vpc-id");
+            tenantPublicSubnetPoolCidr = StringParameter.valueForStringParameter(
+                this, "/express-compute/infra/network/tenant-public-subnet-pool-cidr");
+            tenantPrivateSubnetPoolCidr = StringParameter.valueForStringParameter(
+                this, "/express-compute/infra/network/tenant-private-subnet-pool-cidr");
+            tenantSubnetPrefix = StringParameter.valueForStringParameter(
+                this, "/express-compute/infra/network/tenant-subnet-prefix");
+            clientVpcPeeringEnabled = StringParameter.valueForStringParameter(
+                this, "/express-compute/infra/network/client-vpc-peering-enabled");
+            clientVpcCidr = StringParameter.valueForStringParameter(
+                this, "/express-compute/infra/network/client-vpc-cidr");
         }
 
         // -----------------------------------------------------------------------
@@ -350,6 +365,15 @@ public class ExpressComputeControlPlaneStack extends Stack {
                     Map.entry("EXPRESS_COMPUTE_TENANTS_TABLE", tenantsTable.getTableName()),
                     Map.entry("EXPRESS_COMPUTE_CLUSTERS_TABLE", clustersTable.getTableName()),
                     Map.entry("EXPRESS_COMPUTE_VPC_ID", vpcId),
+                    // Correct MicroProfile environment-name form for
+                    // express-compute.tenant.vpc-id. Keep the legacy name for
+                    // existing deployment templates during migration.
+                    Map.entry("EXPRESS_COMPUTE_TENANT_VPC_ID", vpcId),
+                    Map.entry("EXPRESS_COMPUTE_TENANT_PUBLIC_SUBNET_POOL_CIDR", tenantPublicSubnetPoolCidr),
+                    Map.entry("EXPRESS_COMPUTE_TENANT_PRIVATE_SUBNET_POOL_CIDR", tenantPrivateSubnetPoolCidr),
+                    Map.entry("EXPRESS_COMPUTE_TENANT_SUBNET_PREFIX", tenantSubnetPrefix),
+                    Map.entry("EXPRESS_COMPUTE_TENANT_CLIENT_VPC_PEERING_ENABLED", clientVpcPeeringEnabled),
+                    Map.entry("EXPRESS_COMPUTE_TENANT_CLIENT_VPC_CIDR", clientVpcCidr),
                     Map.entry("EXPRESS_COMPUTE_KMS_CA_KEY_ID", caSigningKey.getKeyId()),
                     Map.entry("EXPRESS_COMPUTE_AVAILABILITY_ZONE", "auto"),
                     Map.entry("EXPRESS_COMPUTE_DRY_RUN", String.valueOf(dryRun)),
@@ -386,7 +410,8 @@ public class ExpressComputeControlPlaneStack extends Stack {
             tenantFn.addToRolePolicy(PolicyStatement.Builder.create()
                 .actions(List.of(
                     "ec2:DescribeVpcs", "ec2:DescribeSubnets", "ec2:DescribeRouteTables",
-                    "ec2:DescribeSecurityGroups", "ec2:DescribeAddresses", "ec2:DescribeSnapshots"))
+                    "ec2:DescribeSecurityGroups", "ec2:DescribeNetworkInterfaces",
+                    "ec2:DescribeAddresses", "ec2:DescribeSnapshots"))
                 .resources(List.of("*"))
                 .build());
             // EC2: mutating actions scoped to shared VPC
@@ -396,10 +421,14 @@ public class ExpressComputeControlPlaneStack extends Stack {
                 .actions(List.of(
                     "ec2:CreateSubnet", "ec2:DeleteSubnet",
                     "ec2:CreateSecurityGroup", "ec2:DeleteSecurityGroup",
+                    "ec2:CreateNetworkInterface", "ec2:DeleteNetworkInterface",
+                    "ec2:AttachNetworkInterface", "ec2:ModifyNetworkInterfaceAttribute",
                     "ec2:AuthorizeSecurityGroupIngress", "ec2:AssociateRouteTable"))
                 .resources(List.of(vpcArn,
                     String.format("arn:aws:ec2:%s:%s:subnet/*", Stack.of(this).getRegion(), Stack.of(this).getAccount()),
                     String.format("arn:aws:ec2:%s:%s:security-group/*", Stack.of(this).getRegion(), Stack.of(this).getAccount()),
+                    String.format("arn:aws:ec2:%s:%s:network-interface/*", Stack.of(this).getRegion(), Stack.of(this).getAccount()),
+                    String.format("arn:aws:ec2:%s:%s:instance/*", Stack.of(this).getRegion(), Stack.of(this).getAccount()),
                     String.format("arn:aws:ec2:%s:%s:route-table/*", Stack.of(this).getRegion(), Stack.of(this).getAccount())))
                 .build());
             // EC2: instance lifecycle + EIP/key creation
@@ -490,6 +519,8 @@ public class ExpressComputeControlPlaneStack extends Stack {
                     String.format("arn:aws:ssm:%s:%s:parameter%s",
                         Stack.of(this).getRegion(), Stack.of(this).getAccount(), endpointParamName),
                     String.format("arn:aws:ssm:%s:%s:parameter/express-compute/infra/ami/*",
+                        Stack.of(this).getRegion(), Stack.of(this).getAccount()),
+                    String.format("arn:aws:ssm:%s:%s:parameter/express-compute/infra/network/*",
                         Stack.of(this).getRegion(), Stack.of(this).getAccount()),
                     String.format("arn:aws:ssm:%s:%s:parameter/express-compute/infra/launch-template/*",
                         Stack.of(this).getRegion(), Stack.of(this).getAccount())))
