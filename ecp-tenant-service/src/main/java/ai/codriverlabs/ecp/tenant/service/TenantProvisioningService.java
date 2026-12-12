@@ -154,7 +154,7 @@ public class TenantProvisioningService {
             // 1. Network isolation (per-tenant subnets + security group)
             String az = availabilityZone.isEmpty() || "auto".equals(availabilityZone) ? region + "a" : availabilityZone;
             TenantNetworkService.NetworkResult network = networkService.createTenantNetwork(
-                tenantId, clusterName, vpcId, az, sshCidr);
+                tenantId, clusterName, vpcId, az, sshCidr, distribution);
             created.network = network;
 
             // 2. PKI (CA + SA signing key via KMS, stored in Secrets Manager)
@@ -209,7 +209,8 @@ public class TenantProvisioningService {
                 network.publicSubnetId(), network.securityGroupId(),
                 iamResult.instanceProfileName(), TenantNaming.keyPairName(tenantId),
                 region, k8sVersion, assignElasticIp, diskSizeGb, arch,
-                network.controlPlaneIp(), accountId, network.vpcCidr(),
+                network.nodeIp(), network.apiEndpointIp(), network.apiNetworkInterfaceId(),
+                accountId, network.vpcCidr(),
                 network.publicSubnetId(), network.privateSubnetId(),
                 distribution, created);
             created.instanceId = ec2Result.instanceId();
@@ -761,7 +762,12 @@ public class TenantProvisioningService {
         // Progress queue — normally deleted by SSE Lambda on completion, but defensive cleanup here
         deleteProgressQueue(tenantId);
 
-        // 6b. Delete subnets (look up by tenant tag)
+        // 6b. Delete retained k3s API ENI before deleting its subnet.
+        try { networkService.deleteRetainedApiNetworkInterfaces(tenantId); } catch (Exception e) {
+            LOG.warnf("Could not delete retained API ENIs for tenant %s: %s", tenantId, e.getMessage());
+        }
+
+        // 6c. Delete subnets (look up by tenant tag)
         try {
             var subnetResp = ec2.describeSubnets(software.amazon.awssdk.services.ec2.model.DescribeSubnetsRequest.builder()
                 .filters(software.amazon.awssdk.services.ec2.model.Filter.builder()

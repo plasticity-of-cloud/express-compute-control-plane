@@ -386,7 +386,8 @@ public class ExpressComputeControlPlaneStack extends Stack {
             tenantFn.addToRolePolicy(PolicyStatement.Builder.create()
                 .actions(List.of(
                     "ec2:DescribeVpcs", "ec2:DescribeSubnets", "ec2:DescribeRouteTables",
-                    "ec2:DescribeSecurityGroups", "ec2:DescribeAddresses", "ec2:DescribeSnapshots"))
+                    "ec2:DescribeSecurityGroups", "ec2:DescribeNetworkInterfaces",
+                    "ec2:DescribeAddresses", "ec2:DescribeSnapshots"))
                 .resources(List.of("*"))
                 .build());
             // EC2: mutating actions scoped to shared VPC
@@ -396,10 +397,14 @@ public class ExpressComputeControlPlaneStack extends Stack {
                 .actions(List.of(
                     "ec2:CreateSubnet", "ec2:DeleteSubnet",
                     "ec2:CreateSecurityGroup", "ec2:DeleteSecurityGroup",
+                    "ec2:CreateNetworkInterface", "ec2:DeleteNetworkInterface",
+                    "ec2:AttachNetworkInterface", "ec2:ModifyNetworkInterfaceAttribute",
                     "ec2:AuthorizeSecurityGroupIngress", "ec2:AssociateRouteTable"))
                 .resources(List.of(vpcArn,
                     String.format("arn:aws:ec2:%s:%s:subnet/*", Stack.of(this).getRegion(), Stack.of(this).getAccount()),
                     String.format("arn:aws:ec2:%s:%s:security-group/*", Stack.of(this).getRegion(), Stack.of(this).getAccount()),
+                    String.format("arn:aws:ec2:%s:%s:network-interface/*", Stack.of(this).getRegion(), Stack.of(this).getAccount()),
+                    String.format("arn:aws:ec2:%s:%s:instance/*", Stack.of(this).getRegion(), Stack.of(this).getAccount()),
                     String.format("arn:aws:ec2:%s:%s:route-table/*", Stack.of(this).getRegion(), Stack.of(this).getAccount())))
                 .build());
             // EC2: instance lifecycle + EIP/key creation
