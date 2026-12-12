@@ -3,6 +3,7 @@ package ai.codriverlabs.ecp.tenant.service;
 import ai.codriverlabs.ecp.model.Distribution;
 import ai.codriverlabs.ecp.tenant.InfraNaming;
 import ai.codriverlabs.ecp.tenant.TenantNaming;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.jboss.logging.Logger;
 import software.amazon.awssdk.services.ec2.Ec2Client;
@@ -24,16 +25,16 @@ import software.amazon.awssdk.services.ec2.model.Subnet;
 import software.amazon.awssdk.services.ec2.model.Tag;
 import software.amazon.awssdk.services.ec2.model.UserIdGroupPair;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Creates per-tenant network isolation: dedicated subnets + security group.
  *
- * Subnet CIDR allocation:
- *   Public:  10.0.{index}.0/24
- *   Private: 10.0.{100+index}.0/24
- *
- * Index is auto-calculated from existing tenant subnets (SubnetIndex tag).
+ * Subnet CIDRs are allocated from public/private pools published by the
+ * managed infrastructure stack through SSM and injected into this service.
+ * The allocator chooses the first non-overlapping child subnet within each
+ * configured pool; it does not assume a particular VPC CIDR or octet layout.
  */
 @ApplicationScoped
 public class TenantNetworkService {
@@ -41,6 +42,23 @@ public class TenantNetworkService {
     private static final Logger LOG = Logger.getLogger(TenantNetworkService.class);
 
     private final Ec2Client ec2 = Ec2Client.create();
+
+    @ConfigProperty(name = "express-compute.tenant.public-subnet-pool-cidr", defaultValue = "10.0.64.0/19")
+    String publicSubnetPoolCidr;
+
+    @ConfigProperty(name = "express-compute.tenant.private-subnet-pool-cidr", defaultValue = "10.0.16.0/19")
+    String privateSubnetPoolCidr;
+
+    @ConfigProperty(name = "express-compute.tenant.subnet-prefix", defaultValue = "24")
+    int tenantSubnetPrefix;
+
+    /** Whether same-account client/team VPC peering was enabled by managed infrastructure. */
+    @ConfigProperty(name = "express-compute.tenant.client-vpc-peering-enabled", defaultValue = "false")
+    boolean clientVpcPeeringEnabled;
+
+    /** CIDR of the optional same-account client/team VPC connected by peering. */
+    @ConfigProperty(name = "express-compute.tenant.client-vpc-cidr", defaultValue = "disabled")
+    String clientVpcCidr;
 
     public record NetworkResult(String publicSubnetId, String privateSubnetId,
                                 String securityGroupId, String nodeIp,
@@ -70,7 +88,15 @@ public class TenantNetworkService {
         String vpcCidr = ec2.describeVpcs(DescribeVpcsRequest.builder()
             .vpcIds(vpcId).build()).vpcs().getFirst().cidrBlock();
 
-        int subnetIndex = nextAvailableSubnetIndex(vpcId);
+        SubnetCidrAllocator.requireContained(publicSubnetPoolCidr, vpcCidr);
+        SubnetCidrAllocator.requireContained(privateSubnetPoolCidr, vpcCidr);
+        List<String> occupiedSubnetCidrs = existingSubnetCidrs(vpcId);
+        String publicCidr = SubnetCidrAllocator.firstAvailable(
+            publicSubnetPoolCidr, tenantSubnetPrefix, occupiedSubnetCidrs);
+        occupiedSubnetCidrs.add(publicCidr);
+        String privateCidr = SubnetCidrAllocator.firstAvailable(
+            privateSubnetPoolCidr, tenantSubnetPrefix, occupiedSubnetCidrs);
+        occupiedSubnetCidrs.add(privateCidr);
 
         String publicSubnetId = null;
         String privateSubnetId = null;
@@ -79,7 +105,6 @@ public class TenantNetworkService {
 
         try {
             // Public subnet
-            String publicCidr = "10.0." + subnetIndex + ".0/24";
             publicSubnetId = ec2.createSubnet(CreateSubnetRequest.builder()
                 .vpcId(vpcId)
                 .cidrBlock(publicCidr)
@@ -88,7 +113,7 @@ public class TenantNetworkService {
                     .resourceType(software.amazon.awssdk.services.ec2.model.ResourceType.SUBNET)
                     .tags(
                         Tag.builder().key("Name").value(tenantId + "-public-subnet").build(),
-                        Tag.builder().key("SubnetIndex").value(String.valueOf(subnetIndex)).build(),
+                        Tag.builder().key("TenantSubnetPool").value("public").build(),
                         Tag.builder().key("SubnetType").value("Public").build(),
                         Tag.builder().key("ecp-tenant").value(tenantId).build(),
                         Tag.builder().key("kubernetes.io/cluster/" + clusterName).value("owned").build(),
@@ -99,7 +124,6 @@ public class TenantNetworkService {
             LOG.infof("Created public subnet %s (%s) for tenant %s", publicSubnetId, publicCidr, tenantId);
 
             // Private subnet
-            String privateCidr = "10.0." + (100 + subnetIndex) + ".0/24";
             privateSubnetId = ec2.createSubnet(CreateSubnetRequest.builder()
                 .vpcId(vpcId)
                 .cidrBlock(privateCidr)
@@ -108,6 +132,7 @@ public class TenantNetworkService {
                     .resourceType(software.amazon.awssdk.services.ec2.model.ResourceType.SUBNET)
                     .tags(
                         Tag.builder().key("Name").value(tenantId + "-private-subnet").build(),
+                        Tag.builder().key("TenantSubnetPool").value("private").build(),
                         Tag.builder().key("SubnetType").value("Private").build(),
                         Tag.builder().key("ecp-tenant").value(tenantId).build(),
                         Tag.builder().key("kubernetes.io/cluster/" + clusterName).value("owned").build(),
@@ -129,10 +154,10 @@ public class TenantNetworkService {
             // Security group
             sgId = createTenantSecurityGroup(tenantId, clusterName, vpcId, vpcCidr, sshCidr);
 
-            String subnetBase = "10.0." + subnetIndex + ".";
-            String nodeIp = subnetBase + (distribution == Distribution.K3S
-                ? K3S_NODE_HOST_OFFSET : API_ENDPOINT_HOST_OFFSET);
-            String apiEndpointIp = subnetBase + API_ENDPOINT_HOST_OFFSET;
+            String nodeIp = distribution == Distribution.K3S
+                ? SubnetCidrAllocator.hostAddress(publicCidr, K3S_NODE_HOST_OFFSET)
+                : SubnetCidrAllocator.hostAddress(publicCidr, API_ENDPOINT_HOST_OFFSET);
+            String apiEndpointIp = SubnetCidrAllocator.hostAddress(publicCidr, API_ENDPOINT_HOST_OFFSET);
 
             // k3s uses a retained secondary ENI for the worker-facing API
             // address. The primary node ENI may change when a control-plane
@@ -184,35 +209,42 @@ public class TenantNetworkService {
                 .build())
             .build()).groupId();
 
-        // SSH from VPC
+        var ingress = new ArrayList<IpPermission>();
+        ingress.add(IpPermission.builder()
+            .ipProtocol("tcp").fromPort(22).toPort(22)
+            .ipRanges(IpRange.builder().cidrIp(sshCidr).description("SSH").build())
+            .build());
+        ingress.add(IpPermission.builder()
+            .ipProtocol("tcp").fromPort(6443).toPort(6443)
+            .ipRanges(IpRange.builder().cidrIp(vpcCidr).description("Kubernetes API from cluster VPC").build())
+            .build());
+        if (isEnabledPeerVpc()) {
+            ingress.add(IpPermission.builder()
+                .ipProtocol("tcp").fromPort(6443).toPort(6443)
+                .ipRanges(IpRange.builder().cidrIp(clientVpcCidr).description("Kubernetes API from peered client VPC").build())
+                .build());
+        }
+        ingress.add(IpPermission.builder()
+            .ipProtocol("tcp").fromPort(10250).toPort(10250)
+            .ipRanges(IpRange.builder().cidrIp(vpcCidr).description("Kubelet API from cluster VPC").build())
+            .build());
+        ingress.add(IpPermission.builder()
+            .ipProtocol("-1")
+            .userIdGroupPairs(UserIdGroupPair.builder().groupId(sgId).description("Pod networking").build())
+            .build());
+
         ec2.authorizeSecurityGroupIngress(AuthorizeSecurityGroupIngressRequest.builder()
             .groupId(sgId)
-            .ipPermissions(
-                // SSH from caller CIDR
-                IpPermission.builder()
-                    .ipProtocol("tcp").fromPort(22).toPort(22)
-                    .ipRanges(IpRange.builder().cidrIp(sshCidr).description("SSH").build())
-                    .build(),
-
-                // Kubernetes API server (6443) from VPC
-                IpPermission.builder()
-                    .ipProtocol("tcp").fromPort(6443).toPort(6443)
-                    .ipRanges(IpRange.builder().cidrIp(vpcCidr).description("Kubernetes API").build())
-                    .build(),
-                // Kubelet (10250) from VPC
-                IpPermission.builder()
-                    .ipProtocol("tcp").fromPort(10250).toPort(10250)
-                    .ipRanges(IpRange.builder().cidrIp(vpcCidr).description("Kubelet API").build())
-                    .build(),
-                // All traffic within SG (pod networking between nodes)
-                IpPermission.builder()
-                    .ipProtocol("-1")
-                    .userIdGroupPairs(UserIdGroupPair.builder().groupId(sgId).description("Pod networking").build())
-                    .build())
+            .ipPermissions(ingress)
             .build());
 
         LOG.infof("Created security group %s (%s) for tenant %s", sgId, sgName, tenantId);
         return sgId;
+    }
+
+    private boolean isEnabledPeerVpc() {
+        return clientVpcPeeringEnabled && clientVpcCidr != null && !clientVpcCidr.isBlank()
+            && !"0.0.0.0/32".equals(clientVpcCidr);
     }
 
     private String createApiNetworkInterface(String tenantId, String clusterName,
@@ -250,27 +282,11 @@ public class TenantNetworkService {
         return tables.getFirst().routeTableId();
     }
 
-    /**
-     * Find next available subnet index by scanning existing SubnetIndex tags.
-     */
-    private int nextAvailableSubnetIndex(String vpcId) {
-        List<Subnet> subnets = ec2.describeSubnets(DescribeSubnetsRequest.builder()
-            .filters(
-                Filter.builder().name("vpc-id").values(vpcId).build(),
-                Filter.builder().name("tag:SubnetType").values("Public").build(),
-                Filter.builder().name("tag:ecp-tenant").values("*").build())
-            .build()).subnets();
-
-        int maxIndex = 0;
-        for (Subnet subnet : subnets) {
-            for (var tag : subnet.tags()) {
-                if ("SubnetIndex".equals(tag.key())) {
-                    int idx = Integer.parseInt(tag.value());
-                    if (idx > maxIndex) maxIndex = idx;
-                }
-            }
-        }
-        return maxIndex + 1;
+    /** Returns every existing VPC subnet CIDR so configured pools never overlap. */
+    private List<String> existingSubnetCidrs(String vpcId) {
+        return ec2.describeSubnets(DescribeSubnetsRequest.builder()
+            .filters(Filter.builder().name("vpc-id").values(vpcId).build())
+            .build()).subnets().stream().map(Subnet::cidrBlock).toList();
     }
 
     /** Deletes retained k3s API ENIs after their control-plane instance is terminated. */
