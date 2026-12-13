@@ -89,7 +89,7 @@ kind: MutatingWebhookConfiguration
 metadata:
   name: ecp-ec2nodeclass-injector
 webhooks:
-- name: ec2nodeclass.ecp.codriverlabs.ai
+- name: ec2nodeclass.ecp.plasticity.cloud
   admissionReviewVersions: ["v1"]
   clientConfig:
     service:

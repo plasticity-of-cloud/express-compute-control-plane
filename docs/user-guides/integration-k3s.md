@@ -1,6 +1,6 @@
 # Express Compute Integration: k3s
 
-> **Primary guide:** See the [Self-Managed Quick Start](https://github.com/codriverlabs/express-compute-platform/blob/main/docs/user-guides/self-managed-quick-start.md)
+> **Primary guide:** See the [Self-Managed Quick Start](https://github.com/plasticity-of-cloud/express-compute-platform/blob/main/docs/user-guides/self-managed-quick-start.md)
 > in the platform repository. It covers k3s, microk8s, EKS-D, and kubeadm clusters
 > with versioned installers, full IAM setup, and cleanup instructions.
 
@@ -52,4 +52,4 @@ ecp create-cluster my-k3s \
 ```
 
 After registration, continue with step 3 of the
-[Self-Managed Quick Start](https://github.com/codriverlabs/express-compute-platform/blob/main/docs/user-guides/self-managed-quick-start.md#3-install-workload-identity-components).
+[Self-Managed Quick Start](https://github.com/plasticity-of-cloud/express-compute-platform/blob/main/docs/user-guides/self-managed-quick-start.md#3-install-workload-identity-components).

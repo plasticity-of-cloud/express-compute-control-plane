@@ -88,7 +88,7 @@ SSH key is stored in Secrets Manager at `express-compute/tenant/<id>/ssh-key` an
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `ecp.endpoint` | `https://ecp.codriverlabs.ai` | Express Compute Lambda API Gateway endpoint |
+| `ecp.endpoint` | `https://ecp.plasticity.cloud` | Express Compute Lambda API Gateway endpoint |
 
 ### Environment Variables
 

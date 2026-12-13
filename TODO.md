@@ -10,4 +10,4 @@ Follow-ups after the codriverlabs -> plasticity-of-cloud migration (2026-12-09).
 
 ## Later
 
-- [ ] Migrate Maven coordinates from `ai.codriverlabs` to `cloud.plasticity` (groupIds, packages, imports) in a coordinated community + pro change.
+- [ ] Migrate Maven coordinates from `cloud.plasticity` to `cloud.plasticity` (groupIds, packages, imports) in a coordinated community + pro change.

@@ -150,7 +150,7 @@ Open a GitHub Issue before investing significant effort on:
 ## Reporting Security Issues
 
 Do **not** open a public GitHub issue for security vulnerabilities.
-Email **support@codriverlabs.ai** with subject `[Security]`. We will respond within 48 hours.
+Email **support@plasticity.cloud** with subject `[Security]`. We will respond within 48 hours.
 
 ---
 

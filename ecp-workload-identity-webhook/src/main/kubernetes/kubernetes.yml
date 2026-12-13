@@ -69,7 +69,7 @@ metadata:
   annotations:
     cert-manager.io/inject-ca-from: kube-system/express-compute-workload-identity-webhook-cert
 webhooks:
-- name: pod-identity.codriverlabs.ai
+- name: pod-identity.plasticity.cloud
   rules:
   - apiGroups: [""]
     apiVersions: ["v1"]

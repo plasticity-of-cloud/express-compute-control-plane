@@ -135,7 +135,7 @@ fi
 # 4. Auth proxy
 if should_build "auth-proxy"; then
   echo "--- auth-proxy"
-  ensure_ecr_repo "codriverlabs/express-compute-auth-proxy"
+  ensure_ecr_repo "plasticity-of-cloud/express-compute-auth-proxy"
   mvn -B -pl ecp-auth-proxy clean package $SKIP_FLAG $(image_flags) \
     -Dquarkus.helm.version=${IMAGE_TAG}
 fi
@@ -143,7 +143,7 @@ fi
 # 5. Pod identity webhook
 if should_build "webhook"; then
   echo "--- workload-identity-webhook"
-  ensure_ecr_repo "codriverlabs/express-compute-workload-identity-webhook"
+  ensure_ecr_repo "plasticity-of-cloud/express-compute-workload-identity-webhook"
   mvn -B -pl ecp-workload-identity-webhook clean package $SKIP_FLAG $(image_flags) \
     -Dquarkus.helm.version=${IMAGE_TAG}
 fi
@@ -151,7 +151,7 @@ fi
 # 5b. Karpenter support (EC2NodeClass webhook + ValidationSucceeded controller)
 if should_build "karpenter"; then
   echo "--- karpenter-support"
-  ensure_ecr_repo "codriverlabs/express-compute-karpenter-support"
+  ensure_ecr_repo "plasticity-of-cloud/express-compute-karpenter-support"
   if $NATIVE; then
     mvn -B -pl ecp-karpenter-support clean package $SKIP_FLAG -Pnative $(image_flags) \
       -Dquarkus.helm.version=${IMAGE_TAG}

@@ -1,7 +1,7 @@
 # EKS Workload Identity on EC2 + k3s
 
 > **Full tutorial** — walks through everything from EC2 launch to working Workload Identity.
-> If you already have k3s running, see the [Self-Managed Quick Start](https://github.com/codriverlabs/express-compute-platform/blob/main/docs/user-guides/self-managed-quick-start.md)
+> If you already have k3s running, see the [Self-Managed Quick Start](https://github.com/plasticity-of-cloud/express-compute-platform/blob/main/docs/user-guides/self-managed-quick-start.md)
 > for the general procedure, or [integration-k3s.md](../integration-k3s.md) for k3s-specific OIDC configuration.
 
 Run EKS Workload Identity on a plain EC2 instance with k3s — no managed EKS cluster required. Pods get temporary AWS credentials exactly as they would on managed EKS.
@@ -150,7 +150,7 @@ ecp create-association \
 A single script installs cert-manager, ecp-auth-proxy, ecp-workload-identity-webhook, and eks-pod-identity-agent:
 
 ```bash
-curl -sL https://github.com/codriverlabs/express-compute/releases/latest/download/install-ecp-pod-identity.sh \
+curl -sL https://github.com/plasticity-of-cloud/express-compute-control-plane/releases/latest/download/install-ecp-pod-identity.sh \
   | CLUSTER_NAME=my-k3s AWS_REGION=us-east-1 ECP_ENDPOINT=https://xxxxxxxxxx.execute-api.us-east-1.amazonaws.com/prod bash
 ```
 

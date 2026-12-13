@@ -72,7 +72,7 @@ CreateTenant (TenantProvisioningService — Lambda)
   ├── 6. Pre-register cluster in DynamoDB:
   │       PK=CLUSTER#<tenantId>
   │       jwks=<derived JWKS>
-  │       issuer=https://ecp.codriverlabs.ai/clusters/<tenantId>
+  │       issuer=https://ecp.plasticity.cloud/clusters/<tenantId>
   │
   └── 7. Provision EC2 via TenantEc2Service
           └── instance fetches keys from Secrets Manager during boot
@@ -125,7 +125,7 @@ apiServer:
   extraArgs:
     authentication-token-webhook-config-file: /etc/kubernetes/aws-iam-authenticator/kubeconfig.yaml
     enable-admission-plugins: NodeRestriction,MutatingAdmissionWebhook,ValidatingAdmissionWebhook
-    service-account-issuer: "https://ecp.codriverlabs.ai/clusters/${TENANT_ID}"
+    service-account-issuer: "https://ecp.plasticity.cloud/clusters/${TENANT_ID}"
 ```
 
 kubeadm will see existing `ca.key`, `ca.crt`, `sa.key`, `sa.pub` in `/etc/kubernetes/pki/` → skip generation, and use the configured `service-account-issuer` so tokens contain the deterministic issuer URL.
