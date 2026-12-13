@@ -85,7 +85,7 @@ metadata:
   annotations:
     cert-manager.io/inject-ca-from: kube-system/ecp-karpenter-support-cert
 webhooks:
-- name: ec2nodeclass.ecp.codriverlabs.ai
+- name: ec2nodeclass.ecp.plasticity.cloud
   rules:
   - apiGroups: ["karpenter.k8s.aws"]
     apiVersions: ["v1"]

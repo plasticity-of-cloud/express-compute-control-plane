@@ -22,7 +22,7 @@ Add the same ownership check to `stopTenant()` and `resumeTenant()` in `TenantRe
 
 ## Scope
 
-- **File**: `ecp-tenant-service/src/main/java/ai/codriverlabs/ecp/tenant/resource/TenantResource.java`
+- **File**: `ecp-tenant-service/src/main/java/cloud/plasticity/ecp/tenant/resource/TenantResource.java`
 - **Methods**: `stopTenant()`, `resumeTenant()`
 - **Tests**: Add unit tests for ownership rejection on stop/resume
 

@@ -3,7 +3,7 @@
 ## Project Identity
 
 - **Name**: Express Compute Control Plane
-- **Group ID**: `ai.codriverlabs`
+- **Group ID**: `cloud.plasticity`
 - **Artifact ID**: `aws-eks-auth-parent`
 - **Version**: `1.0.0-SNAPSHOT`
 - **License**: Express-Compute Community License

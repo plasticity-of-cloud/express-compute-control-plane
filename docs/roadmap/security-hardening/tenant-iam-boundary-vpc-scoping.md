@@ -224,7 +224,7 @@ Phase 1 and 3 are zero-risk CDK-only changes that can go in the next deploy. Pha
 
 ## Affected Files
 
-- `infra/src/main/java/ai/codriverlabs/ecp/infra/ExpressComputeControlPlaneStack.java` — all phases
+- `infra/src/main/java/cloud/plasticity/ecp/infra/ExpressComputeControlPlaneStack.java` — all phases
 - `ecp-tenant-service/.../service/TenantIamService.java` — Phase 2c (`permissionsBoundary` on `createRole`)
 
 ## Related Documents

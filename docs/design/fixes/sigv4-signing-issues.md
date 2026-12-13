@@ -24,7 +24,7 @@ outright correctness bug):
 
 ### Finding 1 — `SigV4ClientRequestFilter` signs an empty payload for POJO bodies (High)
 
-`ecp-api/src/main/java/ai/codriverlabs/ecp/api/client/SigV4ClientRequestFilter.java`,
+`ecp-api/src/main/java/cloud/plasticity/ecp/api/client/SigV4ClientRequestFilter.java`,
 `extractBody()`:
 
 ```java
@@ -67,7 +67,7 @@ tool calls is a POST with a body. This is exactly the first case that turns the 
 
 ### Finding 2 — `ecp-cli`'s signer resolves credentials once and caches them for the process lifetime (High for long-lived processes)
 
-`ecp-cli/src/main/java/ai/codriverlabs/ecp/cli/util/AwsSigV4Signer.java`:
+`ecp-cli/src/main/java/cloud/plasticity/ecp/cli/util/AwsSigV4Signer.java`:
 
 ```java
 private final AwsCredentials credentials;      // resolved value, not the provider
@@ -291,7 +291,7 @@ Implemented on branch `fix/sigv4-signing-issues`, in two commits:
   no GraalVM native-image reflection issues from the changed signer internals.
 - Ran the native binary directly with `AWS_PROFILE`/`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`/
   `AWS_SESSION_TOKEN` unset and `HOME` pointed at an empty directory: `list-clusters` printed
-  `Failed to reach Express Compute service at https://express-compute.codriverlabs.ai: No AWS
+  `Failed to reach Express Compute service at https://express-compute.plasticity.cloud: No AWS
   credentials found; run 'aws sso login' or set AWS_PROFILE.` — the exact actionable message
   Finding 3 exists to produce, observed end-to-end in a real binary, not just asserted in a test
   double.
@@ -320,6 +320,6 @@ own JSON provider.
 
 The CLI-side fix (Finding 2/3) was separately verified against the live deployed service (not a
 mock) by running the native `ecp-cli` binary directly: `list-clusters` with valid credentials
-succeeded end-to-end against `https://express-compute.codriverlabs.ai`, and the same binary with
+succeeded end-to-end against `https://express-compute.plasticity.cloud`, and the same binary with
 `AWS_PROFILE`/`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`/`AWS_SESSION_TOKEN` unset printed the
 exact actionable message Finding 3 exists to produce.

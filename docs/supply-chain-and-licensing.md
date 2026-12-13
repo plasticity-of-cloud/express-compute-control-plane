@@ -124,7 +124,7 @@ sha256sum -c checksums.sha256
 Future releases will include cosign signatures for container images:
 
 ```bash
-cosign verify ghcr.io/codriverlabs/express-compute-auth-proxy:1.0.3
+cosign verify ghcr.io/plasticity-of-cloud/express-compute-auth-proxy:1.0.3
 ```
 
 ---
@@ -166,6 +166,6 @@ ELv2 is a source-available license. The key restriction is:
 
 - ✗ You may **not** provide Express Compute (or a derivative) as a hosted/managed service to third parties
 
-For managed service rights or custom licensing: support@codriverlabs.ai
+For managed service rights or custom licensing: support@plasticity.cloud
 
 See [LICENSE.md](../LICENSE.md) for the complete license text.

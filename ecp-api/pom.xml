@@ -4,9 +4,9 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>ai.codriverlabs</groupId>
+    <groupId>cloud.plasticity</groupId>
     <artifactId>express-compute-parent</artifactId>
-    <version>1.1.6-SNAPSHOT</version>
+    <version>2.0.0-SNAPSHOT</version>
   </parent>
   <artifactId>ecp-api</artifactId>
   <description>Express Compute API contract — JAX-RS interfaces for credential, mgmt, and tenant services.
@@ -14,7 +14,7 @@
 
   <dependencies>
     <dependency>
-      <groupId>ai.codriverlabs</groupId>
+      <groupId>cloud.plasticity</groupId>
       <artifactId>ecp-model</artifactId>
       <version>${project.version}</version>
     </dependency>

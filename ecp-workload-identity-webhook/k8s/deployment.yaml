@@ -48,7 +48,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: ecp-workload-identity-webhook
-        image: ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/codriverlabs/ecp-workload-identity-webhook:latest
+        image: ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/plasticity-of-cloud/ecp-workload-identity-webhook:latest
         ports:
         - containerPort: 8443
           name: https

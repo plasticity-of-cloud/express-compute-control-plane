@@ -94,11 +94,11 @@ target/ecp-karpenter-support-1.1.4-source-release.tar.gz
 Maven coordinates for downstream consumption:
 
 ```
-ai.codriverlabs:ecp-credential-service:1.1.4:tar.gz:source-release
-ai.codriverlabs:ecp-tenant-service:1.1.4:tar.gz:source-release
-ai.codriverlabs:ecp-auth-proxy:1.1.4:tar.gz:source-release
-ai.codriverlabs:ecp-pod-identity-webhook:1.1.4:tar.gz:source-release
-ai.codriverlabs:ecp-karpenter-support:1.1.4:tar.gz:source-release
+cloud.plasticity:ecp-credential-service:1.1.4:tar.gz:source-release
+cloud.plasticity:ecp-tenant-service:1.1.4:tar.gz:source-release
+cloud.plasticity:ecp-auth-proxy:1.1.4:tar.gz:source-release
+cloud.plasticity:ecp-pod-identity-webhook:1.1.4:tar.gz:source-release
+cloud.plasticity:ecp-karpenter-support:1.1.4:tar.gz:source-release
 ```
 
 ### Tarball contents
@@ -153,7 +153,7 @@ PRO CI downloads the source-release archives and rebuilds natively:
 ```bash
 # Download
 mvn dependency:copy \
-  -Dartifact=ai.codriverlabs:ecp-credential-service:1.1.4:tar.gz:source-release \
+  -Dartifact=cloud.plasticity:ecp-credential-service:1.1.4:tar.gz:source-release \
   -DoutputDirectory=./native-sources/
 
 # Unpack

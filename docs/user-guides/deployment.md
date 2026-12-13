@@ -66,7 +66,7 @@ Output: `ecp-{credential,mgmt,tenant}-service/target/function.zip`
 ### Container images
 
 ```bash
-REGISTRY=ghcr.io/codriverlabs   # or your ECR registry
+REGISTRY=ghcr.io/plasticity-of-cloud   # or your ECR registry
 VERSION=1.0.0
 
 mvn -pl ecp-auth-proxy package -DskipTests \
@@ -148,7 +148,7 @@ ecp create-cluster my-cluster \
 
 ```bash
 VERSION=1.0.0
-REGISTRY=ghcr.io/codriverlabs
+REGISTRY=ghcr.io/plasticity-of-cloud
 
 helm install ecp-auth-proxy \
   oci://${REGISTRY}/helm/ecp-auth-proxy \
@@ -199,7 +199,7 @@ ecp create-association \
 ### k3s on EC2
 
 See [integration-k3s.md](integration-k3s.md) for k3s-specific OIDC issuer configuration.
-For the full setup procedure, see the [Self-Managed Quick Start](https://github.com/codriverlabs/express-compute-platform/blob/main/docs/user-guides/self-managed-quick-start.md).
+For the full setup procedure, see the [Self-Managed Quick Start](https://github.com/plasticity-of-cloud/express-compute-platform/blob/main/docs/user-guides/self-managed-quick-start.md).
 
 ### Express Compute
 
@@ -238,7 +238,7 @@ helm install ecp-auth-proxy oci://${REGISTRY}/helm/ecp-auth-proxy \
 
 ## Proxy token security model
 
-The auth-proxy holds a projected SA token with audience `ecp.codriverlabs.ai` (mounted at `/var/run/secrets/ecp/token`, rotated every hour by Kubernetes). This token is attached as `Authorization: Bearer` on every forwarded request.
+The auth-proxy holds a projected SA token with audience `ecp.plasticity.cloud` (mounted at `/var/run/secrets/ecp/token`, rotated every hour by Kubernetes). This token is attached as `Authorization: Bearer` on every forwarded request.
 
 The credential-service Lambda validates this token against the cluster's JWKS in DynamoDB **before** processing the pod's credential request. This means:
 

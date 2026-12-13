@@ -131,7 +131,7 @@ kind: EC2NodeClass
 metadata:
   name: default
   annotations:
-    ecp.codriverlabs.ai/node-variant: "al2023"   # controller resolves → patches amiSelectorTerms
+    ecp.plasticity.cloud/node-variant: "al2023"   # controller resolves → patches amiSelectorTerms
 spec:
   amiFamily: Custom
   amiSelectorTerms: []   # controller fills this in
@@ -158,7 +158,7 @@ ssm:GetParameter on /aws/service/bottlerocket/*
 The script's resource discovery (subnet, SG) and NodePool creation can be driven by a new CRD:
 
 ```yaml
-apiVersion: ecp.codriverlabs.ai/v1alpha1
+apiVersion: ecp.plasticity.cloud/v1alpha1
 kind: TenantNodePoolConfig
 metadata:
   name: default
@@ -208,7 +208,7 @@ handles it asynchronously within seconds of `EC2NodeClass` creation.
 ### Phase 2 — AMI annotation resolution
 
 Add `AmiResolutionService` to the controller. Users annotate `EC2NodeClass` with
-`ecp.codriverlabs.ai/node-variant` instead of supplying `amiSelectorTerms`. Controller patches
+`ecp.plasticity.cloud/node-variant` instead of supplying `amiSelectorTerms`. Controller patches
 the spec. Helm chart drops `amiId` value; `configure-nodepools.sh` drops the SSM lookup block.
 
 ### Phase 3 — TenantNodePoolConfig CRD

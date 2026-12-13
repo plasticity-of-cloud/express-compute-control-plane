@@ -49,6 +49,6 @@ External dependencies organized by category: framework, AWS SDK modules, securit
 
 ## File Paths (for code navigation)
 
-The package base is `ai.codriverlabs.ecp` (or `ai.codriverlabs.karpenter` for karpenter-support, `ai.codriverlabs.ecp` for auth-proxy, `ai.codriverlabs.webhook` for pod-identity-webhook).
+The package base is `cloud.plasticity.ecp` (or `cloud.plasticity.karpenter` for karpenter-support, `cloud.plasticity.ecp` for auth-proxy, `cloud.plasticity.webhook` for pod-identity-webhook).
 
-Source paths follow Maven convention: `<module>/src/main/java/ai/codriverlabs/...`
+Source paths follow Maven convention: `<module>/src/main/java/cloud/plasticity/...`
