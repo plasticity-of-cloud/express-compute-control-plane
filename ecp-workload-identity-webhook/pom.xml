@@ -14,7 +14,6 @@
 
   <properties>
     <skipITs>true</skipITs>
-    <josdk-webhooks.version>3.1.0</josdk-webhooks.version>
   </properties>
 
   <dependencyManagement>

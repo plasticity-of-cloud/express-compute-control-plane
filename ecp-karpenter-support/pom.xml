@@ -15,7 +15,6 @@
 
   <properties>
     <skipITs>true</skipITs>
-    <josdk-webhooks.version>3.0.5</josdk-webhooks.version>
   </properties>
 
   <dependencyManagement>
@@ -78,7 +77,7 @@
       <artifactId>url-connection-client</artifactId>
     </dependency>
 
-    <!-- JOSDK Webhooks — admission webhook handler (same version as ecp-pod-identity-webhook) -->
+    <!-- JOSDK Webhooks — admission webhook handler -->
     <dependency>
       <groupId>io.javaoperatorsdk</groupId>
       <artifactId>kubernetes-webhooks-framework-core</artifactId>
