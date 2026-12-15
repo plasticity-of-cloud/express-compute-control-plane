@@ -52,13 +52,13 @@ public class TenantNetworkService {
     @ConfigProperty(name = "express-compute.tenant.subnet-prefix", defaultValue = "24")
     int tenantSubnetPrefix;
 
-    /** Whether same-account client/team VPC peering was enabled by managed infrastructure. */
-    @ConfigProperty(name = "express-compute.tenant.client-vpc-peering-enabled", defaultValue = "false")
-    boolean clientVpcPeeringEnabled;
+    /** Whether same-account Access VPC peering was enabled by managed infrastructure. */
+    @ConfigProperty(name = "express-compute.tenant.access-vpc-peering-enabled", defaultValue = "false")
+    boolean accessVpcPeeringEnabled;
 
-    /** CIDR of the optional same-account client/team VPC connected by peering. */
-    @ConfigProperty(name = "express-compute.tenant.client-vpc-cidr", defaultValue = "disabled")
-    String clientVpcCidr;
+    /** CIDR of the optional same-account Access VPC connected by peering. */
+    @ConfigProperty(name = "express-compute.tenant.access-vpc-cidr", defaultValue = "disabled")
+    String accessVpcCidr;
 
     public record NetworkResult(String publicSubnetId, String privateSubnetId,
                                 String securityGroupId, String nodeIp,
@@ -218,10 +218,10 @@ public class TenantNetworkService {
             .ipProtocol("tcp").fromPort(6443).toPort(6443)
             .ipRanges(IpRange.builder().cidrIp(vpcCidr).description("Kubernetes API from cluster VPC").build())
             .build());
-        if (isEnabledPeerVpc()) {
+        if (isEnabledAccessVpc()) {
             ingress.add(IpPermission.builder()
                 .ipProtocol("tcp").fromPort(6443).toPort(6443)
-                .ipRanges(IpRange.builder().cidrIp(clientVpcCidr).description("Kubernetes API from peered client VPC").build())
+                .ipRanges(IpRange.builder().cidrIp(accessVpcCidr).description("Kubernetes API from peered Access VPC").build())
                 .build());
         }
         ingress.add(IpPermission.builder()
@@ -242,9 +242,9 @@ public class TenantNetworkService {
         return sgId;
     }
 
-    private boolean isEnabledPeerVpc() {
-        return clientVpcPeeringEnabled && clientVpcCidr != null && !clientVpcCidr.isBlank()
-            && !"0.0.0.0/32".equals(clientVpcCidr);
+    private boolean isEnabledAccessVpc() {
+        return accessVpcPeeringEnabled && accessVpcCidr != null && !accessVpcCidr.isBlank()
+            && !"0.0.0.0/32".equals(accessVpcCidr);
     }
 
     private String createApiNetworkInterface(String tenantId, String clusterName,

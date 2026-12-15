@@ -164,8 +164,8 @@ public class ExpressComputeControlPlaneStack extends Stack {
         String tenantPublicSubnetPoolCidr = null;
         String tenantPrivateSubnetPoolCidr = null;
         String tenantSubnetPrefix = null;
-        String clientVpcPeeringEnabled = null;
-        String clientVpcCidr = null;
+        String accessVpcPeeringEnabled = null;
+        String accessVpcCidr = null;
         if (deployTenantService) {
             vpcId = StringParameter.valueForStringParameter(
                 this, "/express-compute/infra/network/vpc-id");
@@ -175,10 +175,10 @@ public class ExpressComputeControlPlaneStack extends Stack {
                 this, "/express-compute/infra/network/tenant-private-subnet-pool-cidr");
             tenantSubnetPrefix = StringParameter.valueForStringParameter(
                 this, "/express-compute/infra/network/tenant-subnet-prefix");
-            clientVpcPeeringEnabled = StringParameter.valueForStringParameter(
-                this, "/express-compute/infra/network/client-vpc-peering-enabled");
-            clientVpcCidr = StringParameter.valueForStringParameter(
-                this, "/express-compute/infra/network/client-vpc-cidr");
+            accessVpcPeeringEnabled = StringParameter.valueForStringParameter(
+                this, "/express-compute/infra/network/access-vpc-peering-enabled");
+            accessVpcCidr = StringParameter.valueForStringParameter(
+                this, "/express-compute/infra/network/access-vpc-cidr");
         }
 
         // -----------------------------------------------------------------------
@@ -372,8 +372,8 @@ public class ExpressComputeControlPlaneStack extends Stack {
                     Map.entry("EXPRESS_COMPUTE_TENANT_PUBLIC_SUBNET_POOL_CIDR", tenantPublicSubnetPoolCidr),
                     Map.entry("EXPRESS_COMPUTE_TENANT_PRIVATE_SUBNET_POOL_CIDR", tenantPrivateSubnetPoolCidr),
                     Map.entry("EXPRESS_COMPUTE_TENANT_SUBNET_PREFIX", tenantSubnetPrefix),
-                    Map.entry("EXPRESS_COMPUTE_TENANT_CLIENT_VPC_PEERING_ENABLED", clientVpcPeeringEnabled),
-                    Map.entry("EXPRESS_COMPUTE_TENANT_CLIENT_VPC_CIDR", clientVpcCidr),
+                    Map.entry("EXPRESS_COMPUTE_TENANT_ACCESS_VPC_PEERING_ENABLED", accessVpcPeeringEnabled),
+                    Map.entry("EXPRESS_COMPUTE_TENANT_ACCESS_VPC_CIDR", accessVpcCidr),
                     Map.entry("EXPRESS_COMPUTE_KMS_CA_KEY_ID", caSigningKey.getKeyId()),
                     Map.entry("EXPRESS_COMPUTE_AVAILABILITY_ZONE", "auto"),
                     Map.entry("EXPRESS_COMPUTE_DRY_RUN", String.valueOf(dryRun)),
