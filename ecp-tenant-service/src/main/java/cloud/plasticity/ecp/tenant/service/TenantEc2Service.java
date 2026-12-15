@@ -39,7 +39,8 @@ public class TenantEc2Service {
                                    String subnetId, String securityGroupId, String instanceProfileName,
                                    String keyName, String region, String k8sVersion,
                                    boolean assignElasticIp, int diskSizeGb, String arch,
-                                   String privateIp, String accountId, String vpcCidr,
+                                   String nodePrivateIp, String apiEndpointIp,
+                                   String apiNetworkInterfaceId, String accountId, String vpcCidr,
                                    String publicSubnetId, String privateSubnetId,
                                    Distribution distribution,
                                    TenantProvisioningService.ProvisionedResources created) {
@@ -49,7 +50,8 @@ public class TenantEc2Service {
             .build()).parameter().value();
 
         String userData = Base64.getEncoder().encodeToString(userDataScript(
-            tenantId, clusterName, region, k8sVersion, privateIp, accountId, arch, vpcCidr,
+            tenantId, clusterName, region, k8sVersion, nodePrivateIp, apiEndpointIp,
+            accountId, arch, vpcCidr,
             publicSubnetId, privateSubnetId, securityGroupId, distribution).getBytes());
 
         var runRequest = RunInstancesRequest.builder()
@@ -63,7 +65,7 @@ public class TenantEc2Service {
                 .launchTemplateId(launchTemplateId).build())
             .subnetId(subnetId)
             .securityGroupIds(securityGroupId)
-            .privateIpAddress(privateIp)
+            .privateIpAddress(nodePrivateIp)
             .keyName(keyName)
             .iamInstanceProfile(IamInstanceProfileSpecification.builder()
                 .name(instanceProfileName).build())
@@ -101,7 +103,23 @@ public class TenantEc2Service {
         }
 
         String instanceId = runResp.instances().getFirst().instanceId();
+        if (created != null) created.instanceId = instanceId;
         LOG.infof("Launched EC2 instance %s for tenant %s", instanceId, tenantId);
+
+        if (apiNetworkInterfaceId != null) {
+            int apiDeviceIndex = runResp.instances().getFirst().networkInterfaces().stream()
+                .filter(ni -> ni.attachment() != null)
+                .mapToInt(ni -> ni.attachment().deviceIndex())
+                .max().orElse(0) + 1;
+            var attachment = ec2.attachNetworkInterface(r -> r
+                .networkInterfaceId(apiNetworkInterfaceId)
+                .instanceId(instanceId)
+                .deviceIndex(apiDeviceIndex));
+            ec2.modifyNetworkInterfaceAttribute(r -> r
+                .networkInterfaceId(apiNetworkInterfaceId)
+                .attachment(a -> a.attachmentId(attachment.attachmentId()).deleteOnTermination(false)));
+            LOG.infof("Attached retained API ENI %s to instance %s", apiNetworkInterfaceId, instanceId);
+        }
 
         // Pre-allocate EIP (association happens in stream Phase 1 after instance is running)
         var allocResp = ec2.allocateAddress(AllocateAddressRequest.builder()
@@ -133,7 +151,7 @@ public class TenantEc2Service {
 
     private String userDataScript(String tenantId, String clusterName,
                                   String region, String k8sVersion, String nodeIp,
-                                  String accountId, String arch, String vpcCidr,
+                                  String apiEndpointIp, String accountId, String arch, String vpcCidr,
                                   String publicSubnetId, String privateSubnetId,
                                   String securityGroupId, Distribution distribution) {
         String nodeRoleArn = "arn:aws:iam::" + accountId + ":role/" + TenantNaming.roleName(tenantId);
@@ -158,6 +176,9 @@ public class TenantEc2Service {
             AWS_ACCOUNT_ID="%s"
             AWS_REGION="%s"
             NODE_ROLE_ARN="%s"
+            # NODE_IP identifies this EC2 node. CLUSTER_ENDPOINT is the stable
+            # worker-facing k3s API address backed by the retained secondary ENI.
+            API_ENDPOINT_IP="%s"
             CLUSTER_ENDPOINT="https://%s:6443"
             POD_SUBNET="%s"
             PUBLIC_SUBNET_ID="%s"
@@ -170,7 +191,8 @@ public class TenantEc2Service {
             CONF
             """.formatted(stateDir, region, envFile,
                          tenantId, clusterName, nodeIp, accountId, region,
-                         nodeRoleArn, nodeIp, vpcCidr, publicSubnetId, privateSubnetId,
+                         nodeRoleArn, apiEndpointIp, apiEndpointIp, vpcCidr,
+                         publicSubnetId, privateSubnetId,
                          securityGroupId, clusterName, k8sVersion, progressQueueUrl);
     }
 }
