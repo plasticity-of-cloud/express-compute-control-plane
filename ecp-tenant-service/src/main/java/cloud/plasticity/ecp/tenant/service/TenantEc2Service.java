@@ -107,6 +107,7 @@ public class TenantEc2Service {
         LOG.infof("Launched EC2 instance %s for tenant %s", instanceId, tenantId);
 
         if (apiNetworkInterfaceId != null) {
+            ec2.waiter().waitUntilInstanceRunning(r -> r.instanceIds(instanceId));
             int apiDeviceIndex = runResp.instances().getFirst().networkInterfaces().stream()
                 .filter(ni -> ni.attachment() != null)
                 .mapToInt(ni -> ni.attachment().deviceIndex())
@@ -139,8 +140,16 @@ public class TenantEc2Service {
 
     /** Associates the pre-allocated EIP once the instance is running. Called from stream Phase 1. */
     public String associateEip(String instanceId, String eipAllocationId) {
+        var instance = ec2.describeInstances(r -> r.instanceIds(instanceId))
+            .reservations().getFirst().instances().getFirst();
+        String primaryEni = instance.networkInterfaces().stream()
+            .filter(ni -> ni.attachment() != null && ni.attachment().deviceIndex() == 0)
+            .map(ni -> ni.networkInterfaceId())
+            .findFirst()
+            .orElseThrow(() -> new IllegalStateException(
+                "Primary network interface not found for instance " + instanceId));
         ec2.associateAddress(AssociateAddressRequest.builder()
-            .instanceId(instanceId)
+            .networkInterfaceId(primaryEni)
             .allocationId(eipAllocationId)
             .build());
         var addrResp = ec2.describeAddresses(r -> r.allocationIds(eipAllocationId));

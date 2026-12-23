@@ -284,9 +284,9 @@ public class TenantNetworkService {
 
     /** Returns every existing VPC subnet CIDR so configured pools never overlap. */
     private List<String> existingSubnetCidrs(String vpcId) {
-        return ec2.describeSubnets(DescribeSubnetsRequest.builder()
+        return new ArrayList<>(ec2.describeSubnets(DescribeSubnetsRequest.builder()
             .filters(Filter.builder().name("vpc-id").values(vpcId).build())
-            .build()).subnets().stream().map(Subnet::cidrBlock).toList();
+            .build()).subnets().stream().map(Subnet::cidrBlock).toList());
     }
 
     /** Deletes retained k3s API ENIs after their control-plane instance is terminated. */
