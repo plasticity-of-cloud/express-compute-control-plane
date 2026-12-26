@@ -1,5 +1,6 @@
 package cloud.plasticity.ecp.tenant.service;
 
+import cloud.plasticity.ecp.api.template.PersonalizationDocument;
 import cloud.plasticity.ecp.model.Distribution;
 import cloud.plasticity.ecp.tenant.InfraNaming;
 import cloud.plasticity.ecp.tenant.TenantNaming;
@@ -58,6 +59,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Provisions and deprovisions per-tenant kubeadm clusters.
@@ -88,6 +90,7 @@ public class TenantProvisioningService {
     @Inject TenantEc2Service ec2Service;
     @Inject TenantDlmService dlmService;
     @Inject TenantCryptoService cryptoService;
+    @Inject PersonalizationService personalizationService;
 
     @Inject Ec2Client ec2;
     @Inject SecretsManagerClient secretsManager;
@@ -106,6 +109,9 @@ public class TenantProvisioningService {
 
     @ConfigProperty(name = "express-compute.tenant.availability-zone", defaultValue = "")
     String availabilityZone;
+
+    @ConfigProperty(name = "express-compute.personalization.kms-key-arn", defaultValue = "")
+    String personalizationKmsKeyArn;
 
     @Inject TenantIdGenerator tenantIdGenerator;
 
@@ -183,7 +189,7 @@ public class TenantProvisioningService {
 
             // 5. IAM role + instance profile
             TenantIamService.IamResult iamResult = iamService.createTenantRole(
-                tenantId, clusterName, region, accountId);
+                tenantId, clusterName, region, accountId, personalizationKmsKeyArn);
             created.iamRoleName = iamResult.roleName();
             created.instanceProfileName = iamResult.instanceProfileName();
 
@@ -204,6 +210,14 @@ public class TenantProvisioningService {
             }
 
             // 9. EC2 instance launch
+            PersonalizationDocument personalizationDocument = null;
+            if (distribution == Distribution.K3S) {
+                personalizationDocument = personalizationService.createAndSign(
+                    tenantId, clusterName, network.nodeIp(), network.apiEndpointIp(), vpcId,
+                    network.publicSubnetId(), network.privateSubnetId(), network.securityGroupId(),
+                    region, accountId, k8sVersion, Instant.now(), java.time.Duration.ofHours(1),
+                    UUID.randomUUID().toString());
+            }
             TenantEc2Service.Ec2Result ec2Result = ec2Service.launchInstance(
                 tenantId, clusterName, launchTemplateId,
                 network.publicSubnetId(), network.securityGroupId(),
@@ -212,7 +226,7 @@ public class TenantProvisioningService {
                 network.nodeIp(), network.apiEndpointIp(), network.apiNetworkInterfaceId(),
                 accountId, network.vpcCidr(),
                 network.publicSubnetId(), network.privateSubnetId(),
-                distribution, created);
+                distribution, personalizationDocument, created);
             created.instanceId = ec2Result.instanceId();
             created.eipAllocationId = ec2Result.eipAllocationId();
 

@@ -36,7 +36,8 @@ public class TenantIamService {
 
     public record IamResult(String roleName, String instanceProfileName) {}
 
-    public IamResult createTenantRole(String tenantId, String clusterName, String region, String accountId) {
+    public IamResult createTenantRole(String tenantId, String clusterName, String region, String accountId,
+                                      String personalizationKmsKeyArn) {
         String roleName = TenantNaming.roleName(tenantId);
 
         try {
@@ -58,7 +59,7 @@ public class TenantIamService {
         iam.putRolePolicy(PutRolePolicyRequest.builder()
             .roleName(roleName)
             .policyName("ecp-tenant-policy")
-            .policyDocument(tenantInlinePolicy(tenantId, clusterName, region, accountId))
+            .policyDocument(tenantInlinePolicy(tenantId, clusterName, region, accountId, personalizationKmsKeyArn))
             .build());
 
         try {
@@ -85,7 +86,20 @@ public class TenantIamService {
         }
         """;
 
-    private String tenantInlinePolicy(String tenantId, String clusterName, String region, String accountId) {
+    private String tenantInlinePolicy(String tenantId, String clusterName, String region, String accountId,
+                                       String personalizationKmsKeyArn) {
+        String kmsVerifyStatement = "";
+        if (personalizationKmsKeyArn != null && !personalizationKmsKeyArn.isBlank()) {
+            kmsVerifyStatement = """
+                ,
+                {
+                  "Sid": "PersonalizationSignatureVerify",
+                  "Effect": "Allow",
+                  "Action": "kms:Verify",
+                  "Resource": "%s"
+                }
+                """.formatted(personalizationKmsKeyArn);
+        }
         return """
             {
               "Version": "2012-10-17",
@@ -303,6 +317,7 @@ public class TenantIamService {
                   "Resource": "*",
                   "Condition": { "StringEquals": { "aws:ResourceTag/kubernetes.io/cluster/%s": "owned" } }
                 }
+                %s
               ]
             }
             """.formatted(
@@ -327,7 +342,8 @@ public class TenantIamService {
                 region, region, clusterName,       // KarpenterDelete
                 accountId, tenantId,               // KarpenterPassRole
                 region, accountId, TenantNaming.queueName(tenantId), // KarpenterSQS
-                clusterName                        // CloudProviderWriteTagged
+                clusterName,                        // CloudProviderWriteTagged
+                kmsVerifyStatement                 // PersonalizationSignatureVerify (optional)
             );
     }
 

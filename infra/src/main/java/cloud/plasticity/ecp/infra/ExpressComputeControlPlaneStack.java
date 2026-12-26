@@ -385,6 +385,7 @@ public class ExpressComputeControlPlaneStack extends Stack {
                     Map.entry("EXPRESS_COMPUTE_TENANT_ACCESS_VPC_CIDR", accessVpcCidr),
                     Map.entry("EXPRESS_COMPUTE_KMS_CA_KEY_ID", caSigningKey.getKeyId()),
                     Map.entry("EXPRESS_COMPUTE_PERSONALIZATION_KMS_KEY_ID", personalizationSigningKey.getKeyId()),
+                    Map.entry("EXPRESS_COMPUTE_PERSONALIZATION_KMS_KEY_ARN", personalizationSigningKey.getKeyArn()),
                     Map.entry("EXPRESS_COMPUTE_AVAILABILITY_ZONE", "auto"),
                     Map.entry("EXPRESS_COMPUTE_DRY_RUN", String.valueOf(dryRun)),
                     Map.entry("EXPRESS_COMPUTE_DEPLOYMENT_MODE", effectiveDeploymentMode),

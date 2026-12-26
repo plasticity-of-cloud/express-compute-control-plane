@@ -1,5 +1,6 @@
 package cloud.plasticity.ecp.tenant.service;
 
+import cloud.plasticity.ecp.api.template.PersonalizationDocument;
 import cloud.plasticity.ecp.model.Distribution;
 import cloud.plasticity.ecp.tenant.InfraNaming;
 import cloud.plasticity.ecp.tenant.TenantNaming;
@@ -33,6 +34,9 @@ public class TenantEc2Service {
     private final Ec2Client ec2 = Ec2Client.create();
     private final SsmClient ssm = SsmClient.create();
 
+    @jakarta.inject.Inject
+    PersonalizationService personalizationService;
+
     public record Ec2Result(String instanceId, String elasticIp, String eipAllocationId) {}
 
     public Ec2Result launchInstance(String tenantId, String clusterName, String launchTemplateId,
@@ -43,6 +47,7 @@ public class TenantEc2Service {
                                    String apiNetworkInterfaceId, String accountId, String vpcCidr,
                                    String publicSubnetId, String privateSubnetId,
                                    Distribution distribution,
+                                   PersonalizationDocument personalizationDocument,
                                    TenantProvisioningService.ProvisionedResources created) {
 
         String amiId = ssm.getParameter(GetParameterRequest.builder()
@@ -52,7 +57,8 @@ public class TenantEc2Service {
         String userData = Base64.getEncoder().encodeToString(userDataScript(
             tenantId, clusterName, region, k8sVersion, nodePrivateIp, apiEndpointIp,
             accountId, arch, vpcCidr,
-            publicSubnetId, privateSubnetId, securityGroupId, distribution).getBytes());
+            publicSubnetId, privateSubnetId, securityGroupId, distribution,
+            personalizationDocument).getBytes());
 
         var runRequest = RunInstancesRequest.builder()
             .imageId(amiId)
@@ -162,13 +168,29 @@ public class TenantEc2Service {
                                   String region, String k8sVersion, String nodeIp,
                                   String apiEndpointIp, String accountId, String arch, String vpcCidr,
                                   String publicSubnetId, String privateSubnetId,
-                                  String securityGroupId, Distribution distribution) {
+                                  String securityGroupId, Distribution distribution,
+                                  PersonalizationDocument personalizationDocument) {
         String nodeRoleArn = "arn:aws:iam::" + accountId + ":role/" + TenantNaming.roleName(tenantId);
         String progressQueueUrl = "https://sqs." + region + ".amazonaws.com/" + accountId + "/"
             + TenantNaming.progressQueueName(tenantId);
 
         String stateDir = distribution.stateDir();
         String envFile = distribution.clusterEnvPath();
+        String personalizationPath = personalizationDocument == null
+            ? "" : "/opt/k3s-xpress/personalization.json";
+        String personalizationKeyId = personalizationDocument == null
+            ? "" : personalizationDocument.signingKeyId();
+        String personalizationBlock = "";
+        if (personalizationDocument != null) {
+            String json = personalizationService.toJson(personalizationDocument);
+            personalizationBlock = """
+                mkdir -p /opt/k3s-xpress
+                cat > /opt/k3s-xpress/personalization.json <<'ECP_PERSONALIZATION'
+                %s
+                ECP_PERSONALIZATION
+                chmod 600 /opt/k3s-xpress/personalization.json
+                """.formatted(json);
+        }
 
         return """
             #!/bin/bash
@@ -197,11 +219,15 @@ public class TenantEc2Service {
             ECP_API_URL="${ECP_ENDPOINT}/clusters/%s/assets"
             K8S_VERSION="%s"
             PROGRESS_QUEUE_URL="%s"
+            PERSONALIZATION_PATH="%s"
+            PERSONALIZATION_KMS_KEY_ID="%s"
             CONF
+            %s
             """.formatted(stateDir, region, envFile,
                          tenantId, clusterName, nodeIp, accountId, region,
                          nodeRoleArn, apiEndpointIp, apiEndpointIp, vpcCidr,
                          publicSubnetId, privateSubnetId,
-                         securityGroupId, clusterName, k8sVersion, progressQueueUrl);
+                         securityGroupId, clusterName, k8sVersion, progressQueueUrl,
+                         personalizationPath, personalizationKeyId, personalizationBlock);
     }
 }
