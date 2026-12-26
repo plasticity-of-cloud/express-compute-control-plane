@@ -10,8 +10,11 @@ import software.amazon.awssdk.services.kms.model.MessageType;
 import software.amazon.awssdk.services.kms.model.SignRequest;
 import software.amazon.awssdk.services.kms.model.SignResponse;
 import software.amazon.awssdk.services.kms.model.SigningAlgorithmSpec;
+import tools.jackson.databind.ObjectMapper;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 
 /**
@@ -27,8 +30,24 @@ public class PersonalizationService {
     @Inject
     KmsClient kms;
 
+    @Inject
+    ObjectMapper objectMapper;
+
     @ConfigProperty(name = "express-compute.personalization.kms-key-id", defaultValue = "")
     String signingKeyId;
+
+    public PersonalizationDocument createAndSign(
+            String tenantId, String clusterName, String nodePrivateIp, String apiEndpointIp,
+            String vpcId, String publicSubnetId, String privateSubnetId, String securityGroupId,
+            String region, String accountId, String kubernetesVersion,
+            Instant issuedAt, Duration validFor, String nonce) {
+        PersonalizationDocument document = new PersonalizationDocument(
+            1, tenantId, clusterName, nodePrivateIp, apiEndpointIp, null,
+            vpcId, publicSubnetId, privateSubnetId, securityGroupId, region, accountId,
+            kubernetesVersion, issuedAt, issuedAt.plus(validFor), nonce,
+            null, null, null);
+        return sign(document);
+    }
 
     public PersonalizationDocument sign(PersonalizationDocument document) {
         if (signingKeyId == null || signingKeyId.isBlank()) {
@@ -43,5 +62,13 @@ public class PersonalizationService {
             .build());
         String signature = Base64.getEncoder().encodeToString(response.signature().asByteArray());
         return document.withSignature(payload, signature, signingKeyId);
+    }
+
+    public String toJson(PersonalizationDocument document) {
+        try {
+            return objectMapper.writeValueAsString(document);
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to serialize personalization document", e);
+        }
     }
 }
