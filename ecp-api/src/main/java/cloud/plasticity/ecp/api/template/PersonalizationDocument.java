@@ -29,7 +29,10 @@ public record PersonalizationDocument(
         String kubernetesVersion,
         Instant issuedAt,
         Instant expiresAt,
-        String nonce) {
+        String nonce,
+        String signingPayload,
+        String signature,
+        String signingKeyId) {
 
     private static final Pattern TENANT_ID = Pattern.compile("[a-f0-9]{8}");
     private static final Pattern CLUSTER_NAME = Pattern.compile("[a-zA-Z][a-zA-Z0-9-]{0,99}");
@@ -74,6 +77,52 @@ public record PersonalizationDocument(
         if (apiEndpoint == null || apiEndpoint.isBlank()) {
             apiEndpoint = "https://" + apiEndpointIp + ":6443";
         }
+        boolean hasSignatureMaterial = signingPayload != null || signature != null || signingKeyId != null;
+        if (hasSignatureMaterial
+                && (signingPayload == null || signingPayload.isBlank()
+                    || signature == null || signature.isBlank()
+                    || signingKeyId == null || signingKeyId.isBlank())) {
+            throw new IllegalArgumentException(
+                    "signingPayload, signature, and signingKeyId must be supplied together");
+        }
+    }
+
+    /**
+     * Returns the deterministic payload signed by the tenant service.
+     * The materializer must reconstruct this exact value before verifying the
+     * KMS signature. Timestamps are represented as epoch seconds to avoid
+     * JSON/ISO formatting differences between Java and Python.
+     */
+    public String canonicalPayload() {
+        return "accountId=" + accountId + "\n"
+                + "apiEndpoint=" + apiEndpoint + "\n"
+                + "apiEndpointIp=" + apiEndpointIp + "\n"
+                + "clusterName=" + clusterName + "\n"
+                + "expiresAt=" + expiresAt.getEpochSecond() + "\n"
+                + "issuedAt=" + issuedAt.getEpochSecond() + "\n"
+                + "kubernetesVersion=" + kubernetesVersion + "\n"
+                + "nodePrivateIp=" + nodePrivateIp + "\n"
+                + "nonce=" + nonce + "\n"
+                + "privateSubnetId=" + privateSubnetId + "\n"
+                + "publicSubnetId=" + publicSubnetId + "\n"
+                + "region=" + region + "\n"
+                + "schemaVersion=" + schemaVersion + "\n"
+                + "securityGroupId=" + securityGroupId + "\n"
+                + "tenantId=" + tenantId + "\n"
+                + "vpcId=" + vpcId;
+    }
+
+    public PersonalizationDocument withSignature(
+            String signingPayload, String signature, String signingKeyId) {
+        return new PersonalizationDocument(
+                schemaVersion, tenantId, clusterName, nodePrivateIp, apiEndpointIp,
+                apiEndpoint, vpcId, publicSubnetId, privateSubnetId, securityGroupId,
+                region, accountId, kubernetesVersion, issuedAt, expiresAt, nonce,
+                signingPayload, signature, signingKeyId);
+    }
+
+    public boolean hasSignature() {
+        return signingPayload != null && signature != null && signingKeyId != null;
     }
 
     /**

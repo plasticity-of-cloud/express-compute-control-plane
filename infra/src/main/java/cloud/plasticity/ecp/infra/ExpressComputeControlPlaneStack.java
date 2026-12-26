@@ -315,6 +315,15 @@ public class ExpressComputeControlPlaneStack extends Stack {
                 .removalPolicy(RemovalPolicy.RETAIN)
                 .build();
 
+            var personalizationSigningKey = software.amazon.awscdk.services.kms.Key.Builder.create(
+                    this, "PersonalizationSigningKey")
+                .alias("express-compute/control-plane/personalization-signing-key")
+                .description("Asymmetric key for signing k3s personalization documents")
+                .keySpec(software.amazon.awscdk.services.kms.KeySpec.RSA_2048)
+                .keyUsage(software.amazon.awscdk.services.kms.KeyUsage.SIGN_VERIFY)
+                .removalPolicy(RemovalPolicy.RETAIN)
+                .build();
+
             // Context flags:
             //   -c nativeArch=x86   → GraalVM native on x86_64 (build without -Pnative on arm64)
             //   -c jvmTenant=true   → JVM mode on x86_64 (skip native build entirely)
@@ -375,6 +384,7 @@ public class ExpressComputeControlPlaneStack extends Stack {
                     Map.entry("EXPRESS_COMPUTE_TENANT_ACCESS_VPC_PEERING_ENABLED", accessVpcPeeringEnabled),
                     Map.entry("EXPRESS_COMPUTE_TENANT_ACCESS_VPC_CIDR", accessVpcCidr),
                     Map.entry("EXPRESS_COMPUTE_KMS_CA_KEY_ID", caSigningKey.getKeyId()),
+                    Map.entry("EXPRESS_COMPUTE_PERSONALIZATION_KMS_KEY_ID", personalizationSigningKey.getKeyId()),
                     Map.entry("EXPRESS_COMPUTE_AVAILABILITY_ZONE", "auto"),
                     Map.entry("EXPRESS_COMPUTE_DRY_RUN", String.valueOf(dryRun)),
                     Map.entry("EXPRESS_COMPUTE_DEPLOYMENT_MODE", effectiveDeploymentMode),
@@ -509,6 +519,8 @@ public class ExpressComputeControlPlaneStack extends Stack {
                 .build());
             // KMS: sign tenant CA certificates
             caSigningKey.grant(tenantFn, "kms:Sign");
+            // KMS: sign personalization documents
+            personalizationSigningKey.grant(tenantFn, "kms:Sign");
             tenantFn.addToRolePolicy(PolicyStatement.Builder.create()
                 .actions(List.of("sts:GetCallerIdentity"))
                 .resources(List.of("*"))
